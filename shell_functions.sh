@@ -275,6 +275,8 @@ podman_volume_ls() {
 # Override the file locations with VAULT_SECRETS_FILE / VAULT_PASS_FILE.
 # vault_get '.some_key'   print one value (yq expression)
 # vault_keys              list every key path in the file
+# vault_edit              open in $EDITOR via ansible-vault edit (temp file), re-encrypt on save
+# vault_set '.key' value  set one value without plaintext on disk (drops YAML comments)
 # Tools resolve from PATH first, then the my_work_tools venv, so these work
 # even when a project venv without ansible-core/yq is active.
 _vault_tool() {
@@ -293,4 +295,29 @@ _vault_query() {
 }
 vault_get() { _vault_query "$1"; }
 vault_keys() { _vault_query 'paths | join(".")'; }
+vault_edit() {
+    local av
+    av="$(_vault_tool ansible-vault)" || return
+    "$av" edit "${VAULT_SECRETS_FILE:-$HOME/.config/secrets.yml}" \
+        --vault-password-file "${VAULT_PASS_FILE:-$HOME/.config/.vault_pass}"
+}
+vault_set() {
+    [[ $# -eq 2 ]] || { echo "usage: vault_set '.key.path' value" >&2; return 2; }
+    local av yq f p
+    av="$(_vault_tool ansible-vault)" || return
+    yq="$(_vault_tool yq)" || return
+    f="${VAULT_SECRETS_FILE:-$HOME/.config/secrets.yml}"
+    p="${VAULT_PASS_FILE:-$HOME/.config/.vault_pass}"
+    # Write to .new then mv, so a failure anywhere in the pipe leaves the vault untouched.
+    if ( set -o pipefail
+         "$av" view "$f" --vault-password-file "$p" \
+             | "$yq" -y --arg v "$2" "$1 = \$v" \
+             | "$av" encrypt --vault-password-file "$p" --output "$f.new" - ) \
+        && chmod 600 "$f.new" && mv "$f.new" "$f"; then
+        return 0
+    fi
+    rm -f "$f.new"
+    echo "vault_set: failed, $f unchanged" >&2
+    return 1
+}
 # ------------- End of shell_functions.sh -------------

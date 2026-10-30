@@ -32,9 +32,6 @@ dmypy.json
 *.swo
 *~
 
-# Git
-.gitignore
-
 # Linter Configs
 .pre-commit-config.yaml
 .pymarkdown

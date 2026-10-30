@@ -35,6 +35,14 @@ export UV_CHANNEL="https://astral.sh/uv/install.sh"
 export PONYTAIL_DEFAULT_MODE="lite"   # Ponytail plugin level: lite|full|ultra|off (setup_ai_token_tools.sh)
 # WSL: open URLs (xdg-open, kubelogin SSO) in the Windows browser via bin/bash/winbrowser.sh
 [ -n "${WSL_DISTRO_NAME:-}" ] && export BROWSER=winbrowser.sh
+# WSL behind corporate TLS inspection: Node (Claude Code, npm) trusts the system CA bundle,
+# with the corporate roots added (Debian: update-ca-certificates; RHEL: update-ca-trust)
+if [ -n "${WSL_DISTRO_NAME:-}" ]; then
+  for _ca_bundle in /etc/pki/tls/certs/ca-bundle.crt /etc/ssl/certs/ca-certificates.crt; do
+    [ -f "$_ca_bundle" ] && export NODE_EXTRA_CA_CERTS="$_ca_bundle" && break
+  done
+  unset _ca_bundle
+fi
 
 # Alias for builtin commands
 alias cat='bat'
