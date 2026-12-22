@@ -118,6 +118,7 @@ pre-commit run --all-files
 ## Version Control
 
 - Commits: `type(scope): subject` (feat, fix, docs, style, refactor, test, chore).
+- No attribution, co-author, or session trailers in commits or PRs.
 - Branches: `feature/…`, `bugfix/…`, `hotfix/…`, `docs/…`.
 
 ## graphify

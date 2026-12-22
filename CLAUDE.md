@@ -63,6 +63,7 @@ pre-commit run --all-files
 ```
 
 Commits: `type(scope): subject` (feat, fix, docs, style, refactor, test, chore).
+No attribution, co-author, or session trailers in commits or PRs.
 
 <!-- pyml disable md022 -->
 

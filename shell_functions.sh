@@ -270,6 +270,34 @@ podman_volume_ls() {
 
   ls -la "$mp" "$@"
 }
+
+# Search Claude Code transcripts (literal, case-insensitive phrase).
+# Prints one line per matching message, newest last: time, session ID, cwd, preview.
+# Reopen a hit with: cd <cwd> && claude --resume <session-id>
+csearch() {
+  if [[ $# -eq 0 || "$1" == "--help" ]]; then
+    echo "Usage: csearch <search term>" >&2
+    return 2
+  fi
+  if ! command -v jq >/dev/null; then
+    err "csearch: jq is required"
+    return 1
+  fi
+
+  # -R + fromjson? skips malformed lines, e.g. a session still being written.
+  find "$HOME/.claude/projects" -name '*.jsonl' -exec jq -rR --arg q "$*" '
+    fromjson?
+    | select(.type == "user" or .type == "assistant")
+    | . as $m
+    | .message.content
+    | if type == "string" then . else (.[]? | select(.type == "text") | .text) end
+    | select(ascii_downcase | contains($q | ascii_downcase))
+    | gsub("\\s+"; " ")
+    | "\($m.timestamp[0:16])  \($m.sessionId)  \($m.cwd)  \($m.type): \(.[0:200])"
+  ' {} + | sort
+  return
+}
+
 # ------------- ansible-vault secrets -------------
 # Read values from an ansible-vault encrypted YAML file without writing it to disk.
 # Override the file locations with VAULT_SECRETS_FILE / VAULT_PASS_FILE.
